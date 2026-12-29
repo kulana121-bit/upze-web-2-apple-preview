@@ -1,15 +1,15 @@
-// UpZe Web Lite: shell (Apple Music style), router, playback bar / mobile mini-player, click delegation, shortcuts.
-import * as S from './store.js?v=23';
-import { icon } from './icons.js?v=23';
-import { player } from './player.js?v=23';
-import * as V from './views.js?v=23';
-import * as H from './home.js?v=23';
-import * as NP from './nowplaying.js?v=23';
+// UpZe Web Lite: shell, router, mini player / Orb dock, click delegation and keyboard shortcuts.
+import * as S from './store.js?v=24';
+import { icon } from './icons.js?v=24';
+import { player } from './player.js?v=24';
+import * as V from './views.js?v=24';
+import * as H from './home.js?v=24';
+import * as NP from './nowplaying.js?v=24';
 import {
   $, esc, img, fmt, listOf, openItem, trackMenu, toast, prompt, confirmDialog, pickPlaylist, go, closeMenus,
-  applyTheme, resetRegistry, startRadio, PLACEHOLDER,
-} from './ui.js?v=23';
-import * as api from './api.js?v=23';
+  applyTheme, artColors, resetRegistry, startRadio, PLACEHOLDER,
+} from './ui.js?v=24';
+import * as api from './api.js?v=24';
 
 const TABS = [
   ['home', 'Home', '#/home'], ['explore', 'Explore', '#/explore'], ['search', 'Search', '#/search'],
@@ -27,7 +27,6 @@ function shell() {
   $('#app').innerHTML = `
   <aside id="side">
     <a class="brand" href="#/home"><img src="icons/icon-192.png" alt=""><span>Up<b>Ze</b></span></a>
-    <a class="side-search" href="#/search">${icon('search', false, 'sm')}<span>Search</span></a>
     ${TABS.map(([ic, label, href]) => `<a class="nav" href="${href}" data-tab="${href}">${icon(ic)}<span>${label}</span></a>`).join('')}
     <div class="side-sec">Your music</div>
     <a class="side-pl" href="#/liked"><span class="iconbtn" style="width:36px;height:36px;background:var(--accent-c);border-radius:var(--r8)">${icon('favorite', true, 'sm')}</span><span>Liked songs</span></a>
@@ -55,14 +54,10 @@ function shell() {
     </div>
   </footer>
   <nav id="dock">
+    <div class="pill">${TABS.map(([ic, label, href]) => `<a href="${href}" data-tab="${href}" aria-label="${label}">${icon(ic)}</a>`).join('')}</div>
     <div class="orb hidden" id="orb" role="button" aria-label="Now playing" tabindex="0">
-      <svg class="ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" stroke="var(--s3)"/><circle id="orb-ring" cx="32" cy="32" r="30" stroke="var(--accent)" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5"/></svg>
-      <img id="orb-img" alt="">
-      <div class="mini-meta"><div class="tt ell" id="m-title"></div><div class="ta ell" id="m-artist"></div></div>
-      <button class="opp" data-toggle aria-label="Play/pause" id="orb-pp">${icon('play_arrow', true)}</button>
-      <button class="onext" data-next aria-label="Next">${icon('skip_next', true)}</button>
-    </div>
-    <div class="pill">${TABS.map(([ic, label, href]) => `<a href="${href}" data-tab="${href}" aria-label="${label}">${icon(ic)}<span>${label}</span></a>`).join('')}</div>
+      <svg class="ring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" stroke="var(--s3)"/><circle id="orb-ring" cx="32" cy="32" r="30" stroke="var(--accent)" stroke-linecap="round" stroke-dasharray="188.5" stroke-dashoffset="188.5"/></svg>
+      <img id="orb-img" alt=""><button class="opp" data-toggle aria-label="Play/pause" id="orb-pp">${icon('play_arrow', true)}</button></div>
   </nav>`;
 }
 
@@ -109,8 +104,8 @@ function paintTrack() {
   if (!t) return;
   $('#b-img').src = t.art || ''; $('#orb-img').src = t.art || '';
   $('#b-title').textContent = t.title; $('#b-artist').textContent = t.artist;
-  $('#m-title').textContent = t.title; $('#m-artist').textContent = t.artist;
   document.title = `${t.title} · ${t.artist} — UpZe`;
+  artColors(t.art).then(applyTheme);
   paintLike();
   document.querySelectorAll('.trk').forEach((r) => {
     const it = listOf(r.dataset.list)[+r.dataset.i];
@@ -147,7 +142,7 @@ async function onClick(e) {
   if ((x = t('[data-play]'))) {
     e.stopPropagation(); const [l, i] = x.dataset.play.split(':'); const list = listOf(l); const it = list[+i];
     if (it && (it.kind === 'song' || it.kind === 'video')) return openItem(it, list);
-    if (it) { try { const { page } = await import('./api.js?v=23'); const p = await page(it.id); player.playList(p.tracks || [], 0, { context: { title: p.title } }); } catch (err) { toast(err.message); } }
+    if (it) { try { const { page } = await import('./api.js?v=24'); const p = await page(it.id); player.playList(p.tracks || [], 0, { context: { title: p.title } }); } catch (err) { toast(err.message); } }
     return;
   }
   if ((x = t('[data-see-all]'))) return H.openShelf(x.dataset.title, listOf(x.dataset.seeAll), x.dataset.sub || '');
@@ -176,7 +171,7 @@ async function onClick(e) {
   // player chrome (bar + orb)
   if (t('#bar [data-toggle], #orb [data-toggle]')) { e.stopPropagation(); return player.toggle(); }
   if (t('#bar [data-prev]')) return player.prev();
-  if (t('#bar [data-next], #orb [data-next]')) { e.stopPropagation(); return player.next(); }
+  if (t('#bar [data-next]')) return player.next();
   if (t('#bar [data-shuffle]')) return player.toggleShuffle();
   if (t('#bar [data-repeat]')) return player.cycleRepeat();
   if (t('[data-like-cur]')) { e.stopPropagation(); const c = player.current; if (c) toast(S.toggleLike(c) ? 'Added to Liked songs' : 'Removed from Liked songs'); return paintLike(); }
@@ -208,7 +203,7 @@ function importBackup() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
   inp.onchange = async () => {
     const f = inp.files[0]; if (!f) return;
-    try { S.importAll(await f.text()); toast('Backup restored'); applyTheme(); route(); } catch (e) { toast(e.message); }
+    try { S.importAll(await f.text()); toast('Backup restored'); artColors(player.current?.art).then(applyTheme); route(); } catch (e) { toast(e.message); }
   };
   inp.click();
 }
@@ -242,15 +237,15 @@ function start() {
   NP.mountNowPlaying();
   NP.bindSeek($('#b-seek'));
   sidePlaylists();
-  applyTheme();
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme());
+  applyTheme(null);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => artColors(player.current?.art).then(applyTheme));
   document.addEventListener('click', onClick);
   document.addEventListener('keydown', (e) => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button][data-item], .trk[data-list], .jcard[data-list]')) { e.preventDefault(); e.target.click(); return; }
     onKey(e);
   });
   $('#b-vol').addEventListener('input', (e) => player.setVolume(Number(e.target.value)));
-  // Mini-player: swipe left / right skips, swipe up opens the player.
+  // Orb: swipe left / right skips, swipe up opens the player (CapsuleDock OrbNowPlaying).
   const orb = $('#orb'); let ox = null; let oy = null; let swiped = false;
   orb.addEventListener('touchstart', (e) => { ox = e.touches[0].clientX; oy = e.touches[0].clientY; swiped = false; }, { passive: true });
   orb.addEventListener('touchmove', (e) => { if (ox == null) return; const dx = e.touches[0].clientX - ox; orb.style.transform = `translateX(${dx * 0.35}px)`; }, { passive: true });
@@ -278,8 +273,8 @@ function start() {
     navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => {});
     let swReloaded = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (swReloaded || sessionStorage.getItem('upze2-sw-v23')) return;
-      swReloaded = true; sessionStorage.setItem('upze2-sw-v23', '1'); location.reload();
+      if (swReloaded || sessionStorage.getItem('upze2-sw-v24')) return;
+      swReloaded = true; sessionStorage.setItem('upze2-sw-v24', '1'); location.reload();
     });
   }
 }

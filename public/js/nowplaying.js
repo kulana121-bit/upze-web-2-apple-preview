@@ -1,12 +1,13 @@
-// Now Playing (Lite, Apple Music style): big artwork, lyrics capsule, slim seek bar,
-// Shuffle / Repeat toggles, and Lyrics · Up next · Related · Tools chips.
+// "Aura" Now Playing, as in the Android app's AuraPlayer.kt: one calm stage tone taken from the artwork (no blur,
+// no drifting orbs), the floating cover that breathes while playing, a lyrics capsule, a slim seek bar that swells when
+// touched, the morphing play button with Shuffle / Repeat toggles, and the Lyrics · Up next · Related · Tools chips.
 // A pane (Up next, Lyrics, Related, Credits) replaces the cover with a mini header + pane card.
-import * as api from './api.js?v=23';
-import * as S from './store.js?v=23';
-import { icon } from './icons.js?v=23';
-import { player } from './player.js?v=23';
-import { $, esc, img, imgBig, fmt, reg, trackRow, toast, menu, trackMenu, go, listOf, prompt } from './ui.js?v=23';
-import { dragReorder } from './views.js?v=23';
+import * as api from './api.js?v=24';
+import * as S from './store.js?v=24';
+import { icon } from './icons.js?v=24';
+import { player } from './player.js?v=24';
+import { $, esc, img, imgBig, fmt, reg, trackRow, toast, menu, trackMenu, go, artColors, applyTheme, listOf, prompt } from './ui.js?v=24';
+import { dragReorder } from './views.js?v=24';
 
 const PANES = [['queue', 'queue_music', 'Up next'], ['lyrics', 'lyrics', 'Lyrics'], ['related', 'explore', 'Related'], ['credits', 'info', 'Credits']];
 let pane = null; // null = the cover + deck
@@ -26,7 +27,7 @@ export function mountNowPlaying() {
   </div>
   <div class="np-body" id="np-body">
     <div class="np-stage" id="np-stage">
-      <div class="np-cover-box" id="np-art"><div class="np-cover" id="np-cover"><img id="np-img" alt="Album art"></div><div class="np-heart">${icon('favorite', true)}</div></div>
+      <div class="np-cover-box" id="np-art"><div class="np-halo"></div><div class="np-cover" id="np-cover"><img id="np-img" alt="Album art"><i class="vinyl-hole"></i></div><div class="np-heart">${icon('favorite', true)}</div></div>
     </div>
     <div class="np-side">
       <div class="deck" id="np-deck">
@@ -80,7 +81,7 @@ export function mountNowPlaying() {
     if (b.dataset.pane) return setPane(pane === b.dataset.pane && b.closest('.ptabs') ? null : b.dataset.pane);
     if (b.matches('[data-clear-queue]')) return player.clearUpcoming();
     if (b.matches('[data-save-queue]')) return saveQueueAsPlaylist();
-    if (b.matches('[data-queues]')) return import('./home.js?v=23').then((h) => h.queuesDialog());
+    if (b.matches('[data-queues]')) return import('./home.js?v=24').then((h) => h.queuesDialog());
     if (b.matches('[data-artist]')) { close(); go('#/page/' + encodeURIComponent(b.dataset.artist)); }
   });
   $('#np-by').addEventListener('click', (e) => { const a = e.target.closest('[data-artist]'); if (a) { close(); go('#/page/' + encodeURIComponent(a.dataset.artist)); } });
@@ -175,7 +176,9 @@ function paint() {
     $('#np-title').textContent = t.title;
     $('#np-by').innerHTML = (t.artists?.length ? t.artists : [{ name: t.artist }]).map((a) => (a.id ? `<a href="javascript:void 0" data-artist="${esc(a.id)}">${esc(a.name)}</a>` : esc(a.name))).join(', ');
     $('#np-from').textContent = player.context?.title || (t.album || 'Your queue');
+    artColors(t.art).then(applyTheme);
   }
+  document.documentElement.dataset.cover = S.settings.coverShape || 'square';
   paintLike(); paintState(); paintTime(player.position); paintMini();
 }
 function paintMini() {

@@ -1,15 +1,15 @@
 // Home (simple shelves), Explore (Browse), Library, Albums & artists, saved queues
 // and "See all" shelves. Lite: no Focus Bento deck, Daylist, mixes or Customize Home.
-import * as api from './api.js?v=23';
-import * as S from './store.js?v=23';
-import * as L from './logic.js?v=23';
-import { icon } from './icons.js?v=23';
-import { player } from './player.js?v=23';
+import * as api from './api.js?v=24';
+import * as S from './store.js?v=24';
+import * as L from './logic.js?v=24';
+import { icon } from './icons.js?v=24';
+import { player } from './player.js?v=24';
 import {
   $, esc, img, imgBig, reg, cardRow, quickPicks, shelf, skeleton, emptyState, card, trackRow,
-  toast, go, dialog, menu, prompt,
-} from './ui.js?v=23';
-import { nextToken, currentToken } from './views.js?v=23';
+  toast, go, applyTheme, artColors, dialog, menu, prompt,
+} from './ui.js?v=24';
+import { nextToken, currentToken } from './views.js?v=24';
 
 const view = () => $('#view');
 const isTrack = (x) => x && (x.kind === 'song' || x.kind === 'video');
@@ -62,6 +62,7 @@ export function feedShelves(shelves, { label = '' } = {}) {
 // ---- Home: greeting, your rows (recent / on repeat / liked / playlists), then feed shelves ------------------------------
 export async function home() {
   const t = fresh();
+  if (player.current) artColors(player.current.art).then((c) => alive(t) && applyTheme(c));
   const bl = S.blockedData();
   const hist = L.unblocked(S.historyList(), bl);
   const favs = L.unblocked(L.favourites(S.statsList(), S.likedList(), Date.now()), bl);

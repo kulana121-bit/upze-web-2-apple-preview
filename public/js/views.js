@@ -1,13 +1,13 @@
 // Screens: Search, collection / artist pages, Liked, History, playlists, small Settings.
-import * as api from './api.js?v=23';
-import * as S from './store.js?v=23';
-import { icon } from './icons.js?v=23';
-import { player } from './player.js?v=23';
+import * as api from './api.js?v=24';
+import * as S from './store.js?v=24';
+import { icon } from './icons.js?v=24';
+import { player } from './player.js?v=24';
 import {
   $, esc, img, fmt, reg, tracksBlock, cardRow, quickPicks, shelf, skeleton, emptyState, card, trackRow,
-  toast, confirmDialog, applyTheme, menu,
-} from './ui.js?v=23';
-import * as L from './logic.js?v=23';
+  toast, confirmDialog, applyTheme, artColors, menu,
+} from './ui.js?v=24';
+import * as L from './logic.js?v=24';
 
 const view = () => $('#view');
 const isTrack = (x) => x && (x.kind === 'song' || x.kind === 'video');
@@ -194,6 +194,7 @@ function renderPage(p, title, t) {
   html += feedShelves((p.shelves || []).filter((s) => !s.items.every((i) => i.kind === 'mood')));
   if (!tracks.length && !(p.shelves || []).length && !p.moods?.length) html += emptyState('music_note', 'Nothing here', 'This page has no songs right now.');
   view().innerHTML = html;
+  if (p.art) artColors(p.art).then((c) => { if (alive(t) && !player.current) applyTheme(c); });
   const v = view();
   v.querySelector('[data-follow]')?.addEventListener('click', (e) => {
     const on = S.toggleFollow(meta); toast(on ? `Following ${p.title}` : `Unfollowed ${p.title}`);
@@ -270,6 +271,8 @@ export function settingsView() {
     </div>
     <div class="set-group"><h3>Appearance</h3>
       ${sel('theme', 'Theme', 'Dark, light or follow your system', 'dark_mode', [['dark', 'Dark'], ['light', 'Light'], ['system', 'System']])}
+      ${sw('pureBlack', 'Pure black', 'True black surfaces in dark theme (OLED)', 'dark_mode')}
+      ${sw('artColors', 'Colours from artwork', 'The whole app takes its colours from what is playing', 'palette')}
       ${sw('reduceMotion', 'Reduce motion', 'Instant transitions, no drifting artwork', 'auto_awesome')}
     </div>
     <div class="set-group"><h3>Sources</h3>
@@ -305,7 +308,7 @@ export function settingsView() {
       const val = el.type === 'checkbox' ? el.checked : el.value;
       if (key === 'speed') { player.setSpeed(Number(val)); return; }
       S.setSetting(key, val);
-      if (['theme', 'reduceMotion'].includes(key)) applyTheme();
+      if (['theme', 'pureBlack', 'artColors', 'reduceMotion'].includes(key)) artColors(player.current?.art).then(applyTheme);
       if (['region', 'languages', 'homeSource'].includes(key)) toast('Home and Explore will use this from now');
     });
   });

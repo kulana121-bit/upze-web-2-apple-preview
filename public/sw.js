@@ -1,7 +1,8 @@
 // Caches the app shell so UpZe opens instantly (and installs as an app). Music and API data are never cached here.
-const CACHE = 'upze-web2-v23';
-const SHELL = ['./', 'index.html', 'app.css?v=23', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-64.png',
-  'js/app.js?v=23', 'js/api.js?v=23', 'js/icons.js?v=23', 'js/nowplaying.js?v=23', 'js/player.js?v=23', 'js/store.js?v=23', 'js/ui.js?v=23', 'js/views.js?v=23', 'js/logic.js?v=23', 'js/home.js?v=23'];
+const CACHE = 'upze-web2-v24';
+const SHELL = ['./', 'index.html', 'app.css?v=24', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-64.png',
+  'js/app.js?v=24', 'js/api.js?v=24', 'js/icons.js?v=24', 'js/nowplaying.js?v=24', 'js/player.js?v=24', 'js/store.js?v=24', 'js/ui.js?v=24', 'js/views.js?v=24', 'js/logic.js?v=24', 'js/home.js?v=24',
+  'fonts/inter_regular.ttf', 'fonts/inter_medium.ttf', 'fonts/inter_semibold.ttf', 'fonts/inter_bold.ttf'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

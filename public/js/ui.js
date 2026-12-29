@@ -1,7 +1,7 @@
-// Small UI toolkit: escaping, rows and cards, menus, dialogs, toast, share, and the dark/light theme.
-import { icon } from './icons.js?v=23';
-import { player } from './player.js?v=23';
-import * as S from './store.js?v=23';
+// Small UI toolkit: escaping, rows and cards, menus, dialogs, toast, share, and the artwork-driven colour scheme.
+import { icon } from './icons.js?v=24';
+import { player } from './player.js?v=24';
+import * as S from './store.js?v=24';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -166,7 +166,7 @@ export function trackMenu(anchor, t, opts = {}) {
 }
 
 export async function startRadio(t) {
-  const { related } = await import('./api.js?v=23');
+  const { related } = await import('./api.js?v=24');
   toast('Starting radio…');
   try {
     const r = await related(t.id);
@@ -254,11 +254,82 @@ export async function shareTrack(track) {
   return 'copied';
 }
 
-// ---- theme: dark / light / system only, fixed Apple Music red accent -------------------------------------------------------------
-export function applyTheme() {
+// ---- artwork colours: the app's dynamic scheme (ArtTheme / softScheme), computed from a 32 px sample ----------------------
+const colorCache = new Map();
+export function artColors(url) {
+  if (!url) return Promise.resolve(null);
+  if (colorCache.has(url)) return Promise.resolve(colorCache.get(url));
+  return new Promise((resolve) => {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = c.height = 32;
+        const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, 32, 32);
+        const px = g.getImageData(0, 0, 32, 32).data;
+        const buckets = new Map();
+        for (let i = 0; i < px.length; i += 4) {
+          const [r, gg, b] = [px[i], px[i + 1], px[i + 2]];
+          const [h, s, l] = hsl(r, gg, b);
+          if (l < 0.08 || l > 0.95) continue;
+          const key = Math.round(h * 18);
+          const e = buckets.get(key) || { n: 0, h: 0, s: 0, l: 0 };
+          e.n++; e.h += h; e.s += s; e.l += l; buckets.set(key, e);
+        }
+        const tones = [...buckets.values()].map((e) => ({ h: e.h / e.n, s: e.s / e.n, l: e.l / e.n, w: e.n * (0.3 + e.s / e.n) })).sort((a, b) => b.w - a.w);
+        if (!tones.length) { colorCache.set(url, null); return resolve(null); }
+        const main = tones[0];
+        const out = {
+          h: main.h, s: Math.min(main.s, 0.6),
+          orbs: [tones[0], tones[1] || tones[0], tones[2] || tones[0]].map((t) => `hsl(${Math.round(t.h * 360)} ${Math.round(Math.min(0.75, t.s + 0.15) * 100)}% ${Math.round(Math.min(0.6, Math.max(0.35, t.l)) * 100)}%)`),
+        };
+        colorCache.set(url, out); resolve(out);
+      } catch { colorCache.set(url, null); resolve(null); }
+    };
+    im.onerror = () => resolve(null);
+    im.src = url;
+  });
+}
+
+/** Applies the theme: base (dark/light/black), accent, surfaces tinted by the artwork when "Colours from artwork" is on. */
+export function applyTheme(colors) {
   const root = document.documentElement;
   const dark = S.settings.theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : S.settings.theme !== 'light';
   root.dataset.theme = dark ? 'dark' : 'light';
+  root.dataset.black = S.settings.pureBlack ? '1' : '0';
   root.dataset.motion = S.settings.reduceMotion ? 'reduce' : '';
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#161617' : '#F5F5F7');
+  root.style.setProperty('--rs', S.settings.corners);
+  const st = root.style;
+  ['--canvas', '--s1', '--s2', '--s3', '--accent', '--on-accent', '--accent-c', '--text2', '--seed'].forEach((v) => st.removeProperty(v));
+  // The player's stage tone follows the artwork always (AuraPlayer bgSeed), whatever the app's colour setting.
+  if (colors) st.setProperty('--seed', `hsl(${Math.round(colors.h * 360)} ${Math.round(Math.max(0.3, Math.min(0.7, colors.s + 0.12)) * 100)}% 46%)`);
+  const c = S.settings.artColors ? colors : null;
+  if (c) {
+    const H = Math.round(c.h * 360); const sat = Math.round(c.s * 100);
+    if (dark) {
+      if (!S.settings.pureBlack) {
+        st.setProperty('--canvas', `hsl(${H} ${Math.min(sat, 22)}% 6.5%)`);
+        st.setProperty('--s1', `hsl(${H} ${Math.min(sat, 20)}% 9.5%)`);
+        st.setProperty('--s2', `hsl(${H} ${Math.min(sat, 18)}% 12.5%)`);
+        st.setProperty('--s3', `hsl(${H} ${Math.min(sat, 16)}% 16%)`);
+      }
+      st.setProperty('--accent', `hsl(${H} ${Math.max(45, Math.min(sat + 25, 85))}% 80%)`);
+      st.setProperty('--on-accent', `hsl(${H} 60% 14%)`);
+      st.setProperty('--accent-c', `hsl(${H} ${Math.min(sat + 10, 45)}% 22%)`);
+      st.setProperty('--text2', `hsl(${H} 8% 72%)`);
+    } else {
+      st.setProperty('--canvas', `hsl(${H} ${Math.min(sat, 30)}% 97.5%)`);
+      st.setProperty('--s1', `hsl(${H} ${Math.min(sat, 26)}% 94.5%)`);
+      st.setProperty('--s2', `hsl(${H} ${Math.min(sat, 24)}% 91.5%)`);
+      st.setProperty('--s3', `hsl(${H} ${Math.min(sat, 22)}% 88%)`);
+      st.setProperty('--accent', `hsl(${H} ${Math.max(45, Math.min(sat + 20, 75))}% 34%)`);
+      st.setProperty('--on-accent', '#fff');
+      st.setProperty('--accent-c', `hsl(${H} ${Math.min(sat + 20, 70)}% 86%)`);
+    }
+    c.orbs.forEach((o, i) => st.setProperty(`--a${i + 1}`, o));
+  } else if (S.settings.accent && S.settings.accent.toUpperCase() !== '#B9C3FF') {
+    st.setProperty('--accent', S.settings.accent);
+    st.setProperty('--accent-c', `color-mix(in srgb, ${S.settings.accent} 22%, var(--canvas))`);
+    st.setProperty('--on-accent', '#111');
+  }
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--canvas').trim() || '#0F0F12');
 }

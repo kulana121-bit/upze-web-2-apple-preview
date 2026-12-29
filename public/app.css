@@ -1,17 +1,18 @@
-/* UpZe Web Lite — Apple Music style (music.apple.com, Apple DESIGN.md tokens).
-   Single interactive colour: Apple Music red #FA2D48. System font stack, no webfonts.
-   Layout: sidebar + frosted playback bar on desktop, mini-player + tab bar on phones.
-   Less animation: cheap fades/hover only; blur only on playback/tab bars. */
+/* UpZe Web — the Android app's "soft graphite" design (ui/theme/Theme.kt) for the browser.
+   Colours, radii, Inter type and the Aura player follow the app; layout adapts: sidebar on desktop, Orb dock on phones. */
 
+@font-face { font-family: Inter; src: url(fonts/inter_regular.ttf) format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: Inter; src: url(fonts/inter_medium.ttf) format('truetype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: Inter; src: url(fonts/inter_semibold.ttf) format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: Inter; src: url(fonts/inter_bold.ttf) format('truetype'); font-weight: 700; font-display: swap; }
 
 :root {
-  --canvas: #161617; --s1: #1C1C1E; --s2: #2C2C2E; --s3: #3A3A3C;
-  --accent: #FA2D48; --on-accent: #FFFFFF; --accent-c: rgba(250,45,72,.16);
-  --text: #FFFFFF; --text2: #AEAEB2; --text3: #8E8E93;
-  --hair: rgba(255,255,255,.10); --glass: rgba(28,28,30,.72); --glass-b: rgba(255,255,255,.10);
-  --side-bg: #1F1F20;
+  --canvas: #0F0F12; --s1: #16161A; --s2: #1D1D22; --s3: #26262C;
+  --accent: #B9C3FF; --on-accent: #111A4A; --accent-c: #2B3157;
+  --text: #F1F1F4; --text2: #ADADB6; --text3: #8C8C95;
+  --hair: rgba(255,255,255,.08); --glass: color-mix(in srgb, var(--s2) 94%, transparent); --glass-b: rgba(255,255,255,.08);
   --error: #F2B8B5; --success: #9CD5AE;
-  --rs: 1;
+  --rs: 1; /* corner roundness (Settings › Appearance), 0.5–1.5 like the app */
   --r8: calc(8px * var(--rs)); --r12: calc(12px * var(--rs)); --r16: calc(16px * var(--rs));
   --r20: calc(20px * var(--rs)); --r24: calc(24px * var(--rs)); --r28: calc(28px * var(--rs));
   --side: 248px; --bar: 88px;
@@ -19,19 +20,19 @@
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --canvas: #FFFFFF; --s1: #F5F5F7; --s2: #EDEDF0; --s3: #E5E5EA;
-  --accent: #FA2D48; --on-accent: #FFFFFF; --accent-c: rgba(250,45,72,.12);
-  --text: #1D1D1F; --text2: #6E6E73; --text3: #86868B;
-  --hair: rgba(0,0,0,.08); --glass: rgba(245,245,247,.78); --glass-b: rgba(0,0,0,.08);
-  --side-bg: #F5F5F7;
+  --canvas: #F8F8FA; --s1: #F1F1F4; --s2: #E9E9EE; --s3: #E0E0E6;
+  --accent: #3F4FB8; --on-accent: #FFFFFF; --accent-c: #DADFFF;
+  --text: #16161A; --text2: #4A4A54; --text3: #6A6A74;
+  --hair: rgba(0,0,0,.08); --glass: color-mix(in srgb, var(--s1) 95%, transparent); --glass-b: rgba(0,0,0,.08);
   --error: #B3261E; --success: #1E6B3A;
   color-scheme: light;
 }
+:root[data-black="1"][data-theme="dark"] { --canvas: #000; --s1: #0B0B0D; --s2: #141417; --s3: #1C1C20; }
 :root[data-motion="reduce"] * { transition: none !important; animation: none !important; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: var(--canvas); color: var(--text); }
-body { font: 400 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; letter-spacing: -.01em; overflow: hidden; }
+body { font: 400 15px/1.45 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
 input, select { font: inherit; color: inherit; }
 a { color: inherit; text-decoration: none; }
@@ -245,6 +246,8 @@ input[type=range].slim::-moz-range-thumb { width: 14px; height: 14px; border: 0;
 select.field { width: auto; min-width: 160px; height: 42px; cursor: pointer; }
 .kbd { display: inline-block; min-width: 26px; padding: 2px 7px; border-radius: 6px; background: var(--s3); font-size: 12px; text-align: center; font-weight: 600; }
 
+.bars div span{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:11px;color:var(--text3)}
+
 /* =====================================================================================================================
    UpZe Web 2.1 — Android v1.08 layout. No blur anywhere: solid tones, gradients and transforms only (cheap on phones).
    ===================================================================================================================== */
@@ -263,11 +266,12 @@ select.field { width: auto; min-width: 160px; height: 42px; cursor: pointer; }
 .toplist .trk:first-child .num, .toplist .trk.now .num { color: var(--accent); }
 .toplist .trk { min-height: 64px; }
 
-/* Home header + mood chips */
+/* Home header + mood chips (Lite home: simple shelves) */
 .hhead { display: flex; align-items: center; gap: 8px; padding: 18px 0 8px; }
 .hhead h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; }
 .hhead .muted { font-size: 14px; margin-top: 2px; }
 .glassbtn { background: var(--s1); }
+
 .mchips-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 12px 0 2px; }
 .moodchip { height: 36px; padding: 0 16px; border-radius: 999px; background: var(--s2); border: 1px solid var(--hair); font-weight: 500; white-space: nowrap; flex: none; transition: background .2s, color .2s; }
 .moodchip:hover { background: var(--text); color: var(--canvas); }
@@ -316,10 +320,11 @@ select.field { width: auto; min-width: 160px; height: 42px; cursor: pointer; }
 .mchip.on { background: var(--accent-c); } .menu .mchip.on .ic { color: var(--accent); }
 .menu button small { margin-left: auto; color: var(--text3); font-size: 12.5px; padding-left: 10px; }
 
-/* ---- Now Playing (Apple Music style, calm) ----------------------------------------------------------------------------- */
+/* ---- Aura Now Playing (AuraPlayer.kt) ----------------------------------------------------------------------------- */
 #np { position: fixed; inset: 0; z-index: 50; transform: translate3d(0, 100%, 0); transition: transform .42s var(--ease); display: flex; flex-direction: column; overflow: hidden; visibility: hidden; contain: layout paint; color: var(--text); }
 #np.open { transform: none; }
-.np-bg { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--accent) 10%, var(--canvas)); }
+.np-bg { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--seed, var(--accent)) 26%, var(--canvas)); transition: background-color .6s; }
+:root[data-theme="light"] .np-bg { background: color-mix(in srgb, var(--seed, var(--accent)) 30%, var(--canvas)); }
 .np-top { display: flex; align-items: center; gap: 8px; padding: calc(8px + env(safe-area-inset-top)) 16px 4px; }
 .np-mid { flex: 1; display: flex; justify-content: center; min-width: 0; }
 .np-top .from { text-align: center; font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: .1em; min-width: 0; max-width: 70%; }
@@ -328,6 +333,17 @@ select.field { width: auto; min-width: 160px; height: 42px; cursor: pointer; }
 .np-stage { min-height: 0; display: flex; align-items: center; justify-content: center; }
 .np-side { min-height: 0; display: flex; flex-direction: column; justify-content: center; }
 .np-cover-box { position: relative; width: min(100%, 66vh, 560px); aspect-ratio: 1; }
+.np-halo { position: absolute; inset: 4%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--seed, var(--accent)) 40%, #000) 0%, color-mix(in srgb, var(--seed, var(--accent)) 30%, transparent) 55%, transparent 100%); transform: translateY(14px) scale(1.12); opacity: .55; pointer-events: none; }
+.np-cover { position: relative; width: 100%; height: 100%; border-radius: var(--r28); overflow: hidden; background: var(--s2); transform: scale(.88); transition: transform .5s var(--ease), border-radius .3s; will-change: transform; }
+.playing-now .np-cover { transform: scale(1); }
+.np-cover img { width: 100%; height: 100%; object-fit: cover; transition: transform .45s var(--ease); }
+.playing-now .np-cover img { animation: kb 14s linear infinite; }
+@keyframes kb { 0% { transform: scale(1.12) translate(4%, 0); } 25% { transform: scale(1.12) translate(0, 4%); } 50% { transform: scale(1.12) translate(-4%, 0); } 75% { transform: scale(1.12) translate(0, -4%); } 100% { transform: scale(1.12) translate(4%, 0); } }
+:root[data-cover="circle"] .np-cover, :root[data-cover="vinyl"] .np-cover { border-radius: 50%; }
+.vinyl-hole { display: none; }
+:root[data-cover="vinyl"] .vinyl-hole { display: block; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, var(--canvas) 0 5%, rgba(0,0,0,.55) 5.5% 15%, transparent 15.5% 47%, rgba(0,0,0,.25) 48% 100%); pointer-events: none; }
+:root[data-cover="vinyl"] .playing-now .np-cover img { animation: none; }
+:root[data-cover="vinyl"] .playing-now .np-cover { animation: spin 14s linear infinite; }
 .np-heart { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; opacity: 0; color: #fff; }
 .np-heart .ic { width: 33%; height: 33%; }
 .np-heart.pop { animation: heart .8s var(--ease); }
@@ -396,10 +412,11 @@ select.field { width: auto; min-width: 160px; height: 42px; cursor: pointer; }
 .credits h3 { margin: 12px 0 10px; font-size: 20px; }
 .crow { display: flex; gap: 16px; width: 100%; padding: 10px 0; border-top: 1px solid var(--hair); font-size: 14px; }
 .crow span { width: 90px; flex: none; color: var(--text2); } .crow b { font-weight: 500; min-width: 0; overflow-wrap: anywhere; } .crow a { text-decoration: underline; }
+
 #np.pane-open .np-stage { display: flex; }
 @media (min-width: 861px) { #np.pane-open .np-side { justify-content: stretch; } }
 
-/* ---- phones: dock (mini-player + tab bar, Apple layer below restyles) ---------------------------------------------- */
+/* ---- phones: Orb dock (CapsuleDock.kt) — solid surfaces, no spin, no blur ---------------------------------------------- */
 #dock { display: none; }
 @media (max-width: 860px) {
   :root { --side: 0px; }
@@ -451,214 +468,3 @@ img { background: var(--s2); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 :root[data-motion="reduce"] #np { transition: none !important; }
 .chips.srow { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .chips.srow::-webkit-scrollbar { display: none; } .chips.srow .chip { flex: none; }
-
-/* =====================================================================================================================
-   Apple Music reskin layer — music.apple.com look on the existing UpZe structure.
-   Tokens: red #FA2D48 single accent · ink #1D1D1F · parchment #F5F5F7 · hairlines · SF Pro stack.
-   Blur only on the playback bar / tab bar / menus (never on scrolling content) for low-end phones.
-   ===================================================================================================================== */
-
-/* ---- sidebar (Apple Music: tinted surface, search field, red selected row) ---- */
-#side { background: var(--side-bg); padding: 18px 12px; }
-.brand { font-size: 21px; letter-spacing: -.02em; padding-bottom: 14px; }
-.brand img { border-radius: 9px; }
-.brand span b { color: var(--accent); }
-.side-search { display: flex; align-items: center; gap: 8px; height: 32px; margin: 2px 4px 14px; padding: 0 10px; border-radius: 8px; background: var(--s2); color: var(--text2); font-size: 14px; }
-.side-search:hover { color: var(--text); }
-.nav { height: 36px; gap: 10px; padding: 0 10px; border-radius: 8px; font-size: 15px; font-weight: 400; color: var(--text); }
-.nav .ic { width: 21px; height: 21px; color: var(--accent); }
-.nav:hover { background: var(--s2); }
-.nav.on { background: var(--s3); color: var(--accent); font-weight: 600; }
-.nav.on .ic { color: var(--accent); }
-.side-sec { margin: 20px 10px 6px; font-size: 12px; font-weight: 700; letter-spacing: .02em; text-transform: none; color: var(--text2); }
-.side-pl { padding: 5px 10px; border-radius: 8px; font-size: 14.5px; color: var(--text); }
-.side-pl:hover { background: var(--s2); }
-.side-pl .art { border-radius: 6px; }
-.side-pl .iconbtn { border-radius: 6px !important; color: var(--accent); }
-
-/* ---- page titles & topbar (large title, hairline under frosted strip) ---- */
-.topbar { background: var(--canvas); border-bottom: 1px solid var(--hair); padding-block: 10px; } /* solid, no blur over scrolling lists (low-end phones) */
-.topbar h1 { font-size: 28px; letter-spacing: -.025em; }
-.hhead h1 { font-size: 32px; letter-spacing: -.025em; }
-.hhead .muted { color: var(--text2); }
-.glassbtn { background: var(--s2); }
-.iconbtn.on { color: var(--accent); }
-.seeall { color: var(--accent); font-size: 14px; }
-.seeall:hover { background: transparent; text-decoration: underline; }
-
-/* ---- buttons & chips (red pill primary, quiet grey secondary) ---- */
-.btn { background: var(--s2); font-weight: 600; }
-.btn:hover { filter: none; background: var(--s3); }
-.btn.primary { background: var(--accent); color: #fff; }
-.btn.primary:hover { background: var(--accent); filter: brightness(1.08); }
-.btn.tonal { background: var(--accent-c); color: var(--accent); }
-.btn.tonal:hover { background: var(--accent-c); filter: brightness(1.1); }
-.chip { background: var(--s2); border-color: transparent; color: var(--text); font-weight: 500; }
-.chip:hover { background: var(--s3); }
-.chip.on { background: var(--text); color: var(--canvas); }
-.seg { background: var(--s2); color: var(--text); }
-.seg.on { background: var(--accent); color: #fff; }
-.moodchip { background: var(--s2); border-color: transparent; color: var(--text); }
-.moodchip:hover { background: var(--text); color: var(--canvas); }
-.regpill { background: var(--s2); color: var(--text2); }
-
-/* ---- shelves & artwork cards (10px radius, shadow under artwork only) ---- */
-.shelf { margin-top: 34px; }
-.shelf-h h2, .shelf-h h2.big { font-size: 21px; letter-spacing: -.02em; }
-.shelf-h { padding-bottom: 10px; border-bottom: 1px solid var(--hair); margin-bottom: 14px; }
-.card .art-wrap { border-radius: calc(10px * var(--rs)); box-shadow: 0 4px 14px rgba(0,0,0,.22); }
-.card .t { font-size: 14px; font-weight: 500; margin-top: 8px; }
-.card .s { font-size: 13px; }
-.play-fab { background: rgba(255,255,255,.92); color: var(--accent); box-shadow: 0 4px 14px rgba(0,0,0,.3); }
-.mood { background: var(--s1); border-left: 0; border-radius: calc(10px * var(--rs)); }
-.mood:hover { background: var(--s2); }
-.dcard { border-radius: calc(12px * var(--rs)); box-shadow: 0 6px 20px rgba(0,0,0,.25); }
-.dpp { background: rgba(255,255,255,.92); color: var(--accent); border-radius: 50%; }
-.dpp.playing { border-radius: 50%; }
-.dcard.loaded .dpp { background: var(--accent); color: #fff; }
-.deck-empty { border-radius: calc(12px * var(--rs)); background: var(--s1); }
-.pin img { border-radius: calc(10px * var(--rs)); box-shadow: 0 4px 14px rgba(0,0,0,.22); }
-.mixcard { background: transparent; padding: 0; border-radius: 0; }
-.mixcard:hover { background: transparent; }
-.mixart { border-radius: calc(10px * var(--rs)); box-shadow: 0 4px 14px rgba(0,0,0,.22); }
-.mixcard .mixn { background: var(--accent); color: #fff; }
-.fold { background: var(--s1); border-radius: calc(12px * var(--rs)); }
-.zone { color: var(--text2); }
-.edart { border-radius: calc(10px * var(--rs)); box-shadow: 0 4px 14px rgba(0,0,0,.22); }
-.edcard small { color: var(--accent); }
-.genre { border-radius: calc(10px * var(--rs)); }
-
-/* ---- track rows (hairline dividers, no filled pills; red = now playing) ---- */
-.tracks { gap: 0; }
-.trk { border-radius: 0; padding: 7px 8px; border-bottom: 1px solid var(--hair); }
-.trk:hover { background: var(--s1); }
-.trk.now { background: transparent; }
-.trk.now .tt { color: var(--accent); }
-.trk img { width: 44px; height: 44px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
-.trk .tt { font-weight: 500; font-size: 15px; }
-.toplist .trk .num { font-weight: 700; }
-.pllist .plrow, .plrow { border-bottom: 1px solid var(--hair); border-radius: 0; }
-.plrow:hover { background: var(--s1); }
-.plrow img { border-radius: 8px; }
-.plcard img { border-radius: calc(10px * var(--rs)); box-shadow: 0 4px 14px rgba(0,0,0,.22); }
-
-/* ---- collection hero (Apple album page: artwork left, title, red Play pill) ---- */
-.hero { padding-top: 28px; }
-.hero-bg { opacity: .45; }
-.hero img { border-radius: calc(12px * var(--rs)); box-shadow: 0 10px 32px rgba(0,0,0,.35); width: 210px; height: 210px; }
-.hero.artist img { border-radius: 50%; }
-.hero h1 { letter-spacing: -.025em; }
-.hero .kind { color: var(--accent); text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
-
-/* ---- search (Apple: grey rounded field, red focus ring) ---- */
-.sbox input { height: 40px; border-radius: 10px; border-color: transparent; background: var(--s2); font-size: 15px; padding-left: 40px; }
-.sbox input:focus { border-color: var(--accent); background: var(--s2); }
-.sbox > .ic { left: 10px; top: 8px; width: 20px; height: 20px; }
-.sbox .clear, .sbox [data-voice] { top: -2px; }
-.sugg { top: 46px; background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border: 1px solid var(--hair); border-radius: 12px; }
-.sugg button { border-radius: 8px; }
-.sugg button:hover, .sugg button.sel { background: var(--s2); }
-.top-result { background: var(--s1); border-radius: calc(12px * var(--rs)); }
-.top-result:hover { background: var(--s2); }
-.top-result img { border-radius: calc(10px * var(--rs)); }
-
-/* ---- library tiles & grouped lists (Apple Settings/Library grouped style) ---- */
-.ltile { background: var(--s1); border-radius: calc(10px * var(--rs)); }
-.ltile:hover { background: var(--s2); }
-.ltile .lti { background: transparent; color: var(--accent); }
-.lgroup, .set-group { background: var(--s1); border-radius: calc(12px * var(--rs)); padding: 0; overflow: hidden; }
-.lgroup h3, .set-group > h3 { color: var(--text2); text-transform: uppercase; font-size: 12px; letter-spacing: .04em; margin: 14px 16px 4px; }
-.navrow { border-radius: 0; border-bottom: 1px solid var(--hair); }
-.navrow:last-child { border-bottom: 0; }
-.navrow:hover { background: var(--s2); }
-.navrow > .ic:first-child { color: var(--accent); }
-.set { border-radius: 0; border-bottom: 1px solid var(--hair); }
-.set:last-child { border-bottom: 0; }
-.set:hover { background: var(--s2); }
-.set .ic { color: var(--accent); }
-.repcard { background: var(--s1); border-radius: calc(12px * var(--rs)); }
-.stat-card { background: var(--s1); border-color: transparent; border-radius: calc(12px * var(--rs)); }
-.preset { background: var(--s1); border-color: transparent; border-radius: calc(10px * var(--rs)); }
-.preset.on { outline-color: var(--accent); }
-
-/* iOS-style switch */
-.switch i { background: var(--s3); border: 0; }
-.switch i::after { width: 24px; height: 24px; left: 3px; top: 3px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
-.switch input:checked + i { background: var(--accent); }
-.switch input:checked + i::after { left: 23px; top: 3px; width: 24px; height: 24px; background: #fff; }
-.switch.sm i::after { width: 20px; height: 20px; left: 3px; top: 3px; }
-.switch.sm input:checked + i::after { left: 21px; top: 3px; width: 20px; height: 20px; }
-.field { border-radius: 10px; background: var(--s2); border-color: transparent; }
-.field:focus { border-color: var(--accent); }
-
-/* ---- frosted playback bar (desktop) ---- */
-#bar { background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: 1px solid var(--hair); }
-.np-l img { width: 48px; height: 48px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
-.np-l .tt { font-size: 14.5px; }
-.pp { background: var(--accent); color: #fff; }
-.pp.playing { border-radius: 50%; }
-.seek .fill { box-shadow: none; }
-.seek .knob { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
-input[type=range].slim { background: linear-gradient(to right, var(--text2) var(--v, 50%), var(--s3) var(--v, 50%)); }
-input[type=range].slim::-webkit-slider-thumb { background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
-input[type=range].slim::-moz-range-thumb { background: #fff; }
-
-/* ---- menus, dialogs, toast (frosted, 12-14px radius) ---- */
-.menu { background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-radius: 14px; }
-.menu button { border-radius: 8px; height: 40px; }
-.menu button:hover { background: var(--s2); }
-.menu .mh img { border-radius: 6px; }
-.mchip { background: var(--s2); border-radius: 10px; }
-.mchip.on { background: var(--accent-c); }
-.dialog { background: var(--s1); border-radius: 16px; }
-.dialog h3 { letter-spacing: -.02em; }
-#toast { background: var(--s2); color: var(--text); border: 1px solid var(--hair); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-#toast button { color: var(--accent); filter: none; }
-
-/* ---- Now Playing (Apple: big artwork, red play, quiet chrome) ---- */
-.np-cover { border-radius: calc(12px * var(--rs)); box-shadow: 0 16px 44px rgba(0,0,0,.4); }
-.np-halo { opacity: .35; }
-.deck-t h2 { font-size: 22px; font-weight: 700; }
-.deck-t .by { color: var(--accent); }
-.likebtn.on { color: var(--accent); }
-.lcap { background: var(--s2); border-radius: 10px; }
-.deck-c .pp { border-radius: 50%; box-shadow: 0 6px 18px rgba(250,45,72,.35); }
-.deck-c .pp.playing { border-radius: 50%; }
-.modechip.on { color: var(--accent); background: var(--accent-c); }
-.achip.on { color: var(--accent); }
-.tbadge { background: var(--accent); color: #fff; }
-.mini-h { background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-radius: 12px; }
-.mini-h img { border-radius: 6px; }
-.mpp { background: var(--accent); color: #fff; }
-.pane-card { background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-radius: 16px; }
-.ptabs { background: var(--s2); }
-.ptabs button.on { background: var(--s3); color: var(--text); }
-.pback { background: var(--s2); }
-.lyrics p { letter-spacing: -.015em; }
-.sv-thumb { background: var(--accent); }
-.np-vscreen { border-radius: 12px; }
-.credits img { border-radius: calc(10px * var(--rs)); }
-
-/* ---- phones: Apple Music mini-player above a labelled frosted tab bar ---- */
-@media (max-width: 860px) {
-  #view { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
-  .hero img { width: 190px; height: 190px; }
-  .shelf-h h2, .shelf-h h2.big { font-size: 20px; }
-  #dock { left: 0; right: 0; bottom: 0; flex-direction: column; align-items: stretch; gap: 0; background: var(--glass); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-top: 1px solid var(--hair); padding-bottom: env(safe-area-inset-bottom); }
-  .orb { width: auto; height: 56px; flex: none; border-radius: 0; background: transparent; box-shadow: none; display: flex; align-items: center; gap: 10px; padding: 6px 14px; border-bottom: 1px solid var(--hair); cursor: pointer; }
-  .orb.hidden { display: none; }
-  .orb svg.ring { display: none; }
-  .orb img { position: static; width: 42px; height: 42px; border-radius: 6px; box-shadow: 0 2px 8px rgba(0,0,0,.25); flex: none; }
-  .mini-meta { flex: 1; min-width: 0; }
-  .mini-meta .tt { font-weight: 600; font-size: 14.5px; }
-  .mini-meta .ta { font-size: 13px; color: var(--text2); }
-  .orb .opp { position: static; width: 40px; height: 40px; border: 0; background: transparent; color: var(--text); box-shadow: none; flex: none; }
-  .orb .opp .ic { width: 30px; height: 30px; }
-  .orb .onext { width: 40px; height: 40px; display: grid; place-items: center; color: var(--text); flex: none; }
-  .orb .onext .ic { width: 28px; height: 28px; }
-  .pill { height: 54px; border-radius: 0; background: transparent; border: 0; box-shadow: none; padding: 2px 4px 0; }
-  .pill a { max-width: none; height: 50px; border-radius: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: var(--text3); font-size: 10px; font-weight: 500; }
-  .pill a .ic { width: 24px; height: 24px; }
-  .pill a.on { background: transparent; color: var(--accent); }
-  #toast { bottom: calc(130px + env(safe-area-inset-bottom)); }
-}

@@ -11,6 +11,12 @@ const emit = (what) => listeners.forEach((fn) => fn(what));
 
 export const DEFAULTS = {
   theme: 'dark',            // dark | light | system
+  pureBlack: false,
+  artColors: true,          // accent + surfaces follow the artwork (the app's dynamic scheme)
+  accent: '#B9C3FF',
+  corners: 1,               // 0.5 – 1.5
+  coverShape: 'square',   // square | circle | vinyl (Aura player cover shape)
+  progressStyle: 'bar',   // bar | ring
   reduceMotion: false,
   homeSource: 'yt',         // yt | js  (Home feed)
   searchSource: 'all',      // all | yt | js
