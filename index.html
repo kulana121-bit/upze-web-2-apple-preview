@@ -1,8 +1,79 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
-<title>UpZe Web</title>
-<meta http-equiv="refresh" content="0; url=public/">
-<link rel="icon" href="public/icons/icon-64.png">
-</head><body><a href="public/">Open UpZe Web</a>
-<script>location.replace('public/' + location.hash)</script>
-</body></html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UpZe — Music</title>
+<meta name="description" content="UpZe Web — a light, fast music player. Search, play, like. No account, no ads.">
+<meta name="theme-color" content="#161617">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<aside id="sidebar">
+  <div class="logo">UpZe</div>
+  <input id="side-search" type="search" placeholder="Search" autocomplete="off">
+  <nav>
+    <button class="nav-btn active" data-view="home">⌂&ensp;Home</button>
+    <button class="nav-btn" data-view="search">⌕&ensp;Search</button>
+    <button class="nav-btn" data-view="liked">♥&ensp;Liked</button>
+  </nav>
+  <button id="theme-btn" title="Light / dark">◐&ensp;Theme</button>
+</aside>
+
+<main id="main">
+  <header id="topbar">
+    <div class="logo">UpZe</div>
+    <button id="theme-btn-m" title="Light / dark">◐</button>
+  </header>
+
+  <section id="view-home" class="view">
+    <h1>Home</h1>
+    <div id="home-body"><p class="muted">Loading music…</p></div>
+  </section>
+
+  <section id="view-search" class="view" hidden>
+    <h1>Search</h1>
+    <input id="search-input" type="search" placeholder="Songs, artists…" autocomplete="off">
+    <div id="search-body"><p class="muted">Type to search songs.</p></div>
+  </section>
+
+  <section id="view-liked" class="view" hidden>
+    <h1>Liked Songs</h1>
+    <div id="liked-body"></div>
+  </section>
+</main>
+
+<footer id="player">
+  <div id="seek-wrap"><input id="seek" type="range" min="0" max="1000" value="0"></div>
+  <div id="now">
+    <img id="now-art" alt="" hidden>
+    <div id="now-text">
+      <div id="now-title">Nothing playing</div>
+      <div id="now-artist" class="muted">Pick a song</div>
+    </div>
+    <button id="like-btn" title="Like" hidden>♡</button>
+  </div>
+  <div id="controls">
+    <button id="shuffle-btn" title="Shuffle">⇄</button>
+    <button id="prev-btn" title="Previous">⏮</button>
+    <button id="play-btn" title="Play / pause">▶</button>
+    <button id="next-btn" title="Next">⏭</button>
+    <button id="repeat-btn" title="Repeat">↻</button>
+  </div>
+  <div id="times"><span id="t-cur">0:00</span> / <span id="t-dur">0:00</span></div>
+  <input id="volume" type="range" min="0" max="100" value="90" title="Volume">
+</footer>
+
+<nav id="tabbar">
+  <button class="tab-btn active" data-view="home"><span>⌂</span>Home</button>
+  <button class="tab-btn" data-view="search"><span>⌕</span>Search</button>
+  <button class="tab-btn" data-view="liked"><span>♥</span>Liked</button>
+</nav>
+
+<div id="toast" hidden></div>
+<audio id="audio" preload="metadata"></audio>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
