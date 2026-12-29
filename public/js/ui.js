@@ -1,0 +1,264 @@
+// Small UI toolkit: escaping, rows and cards, menus, dialogs, toast, share, and the dark/light theme.
+import { icon } from './icons.js?v=23';
+import { player } from './player.js?v=23';
+import * as S from './store.js?v=23';
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const fmt = (sec) => {
+  sec = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(sec / 3600); const m = Math.floor((sec % 3600) / 60); const s = String(sec % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+};
+export const go = (hash) => { if (location.hash !== hash) location.hash = hash; };
+// Artwork fallback: a proper music-note tile, not a blank dark square. Old saved
+// songs can carry empty/dead art URLs, so img() validates and app.js swaps any
+// image that fails to load over to this tile.
+export const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3A3A46"/><stop offset="1" stop-color="#1D1D24"/></linearGradient></defs><rect width="100" height="100" fill="url(#g)"/><text x="50" y="66" font-size="44" text-anchor="middle" fill="#8E8EA3">&#9835;</text></svg>');
+const validArt = (u) => (typeof u === 'string' && /^(https?:|data:image)/.test(u.trim()) ? u.trim() : '');
+export const img = (u) => esc((validArt(u) || PLACEHOLDER).replace('500x500', '150x150').replace('hqdefault', 'mqdefault'));
+export const imgBig = (u) => esc(validArt(u) || PLACEHOLDER);
+
+// ---- registries: rows/cards refer to the arrays they came from, so clicks need no lookups ----------------------------------
+let lists = {}; let n = 0;
+export function resetRegistry() { lists = {}; n = 0; }
+export function reg(arr) { const id = 'L' + (++n); lists[id] = arr; return id; }
+export const listOf = (id) => lists[id] || [];
+
+export const srcTag = (t) => (t.src === 'js' ? '<span class="tag">JS</span>' : '');
+
+export function trackRow(t, list, i, { num = false, showArt = true } = {}) {
+  const now = player.current?.id === t.id;
+  const cls = `trk${num ? ' numbered' : ''}${showArt ? '' : ' noart'}${now ? ' now' : ''}`;
+  return `<div class="${cls}" data-list="${list}" data-i="${i}" tabindex="0" role="button" aria-label="Play ${esc(t.title)}">
+    ${num ? `<span class="num">${now ? '<span class="eq-bars"><i></i><i></i><i></i></span>' : i + 1}</span>` : ''}
+    ${showArt ? `<img loading="lazy" decoding="async" src="${img(t.art)}" alt="">` : ''}
+    <div class="meta"><div class="tt">${esc(t.title)}</div><div class="ta">${t.explicit ? '<span class="tag e">E</span>' : ''}${srcTag(t)}<span class="ell">${esc(t.artist)}${t.album && !num ? ' • ' + esc(t.album) : ''}</span></div></div>
+    <span class="dur">${t.duration ? fmt(t.duration) : ''}</span>
+    <button class="iconbtn more" data-more="${list}:${i}" aria-label="More">${icon('more_vert')}</button>
+  </div>`;
+}
+
+export function tracksBlock(tracks, opts = {}) {
+  const id = reg(tracks);
+  return `<div class="tracks">${tracks.map((t, i) => trackRow(t, id, i, opts)).join('')}</div>`;
+}
+
+export function card(item, list, i) {
+  const round = item.kind === 'artist';
+  const isSong = item.kind === 'song' || item.kind === 'video';
+  const sub = isSong ? item.artist : item.subtitle || { album: 'Album', playlist: 'Playlist', artist: 'Artist' }[item.kind] || '';
+  return `<div class="card ${round ? 'round' : ''}" data-item="${list}:${i}" tabindex="0" role="button">
+    <div class="art-wrap"><img class="art" loading="lazy" decoding="async" src="${img(item.art)}" alt="">
+      ${item.id?.startsWith('js:') ? '<span class="badge-src">JioSaavn</span>' : ''}
+      ${round ? '' : `<span class="play-fab" data-play="${list}:${i}">${icon('play_arrow', true)}</span>`}</div>
+    <div class="t">${esc(item.title)}</div><div class="s">${esc(sub)}</div></div>`;
+}
+
+/** Section header like SpotlightHeader: 20 px bold title, one-line subtitle under it, a quiet "See all ›". */
+export function shelf(title, inner, { sub = '', actions = '', all = '', allTitle = '', allSub = '' } = {}) {
+  const see = all ? `<button class="seeall" data-see-all="${all}" data-title="${esc(allTitle || title)}" data-sub="${esc(allSub || '')}">See all${icon('keyboard_arrow_right')}</button>` : '';
+  return `<section class="shelf"><div class="shelf-h"><div style="min-width:0"><h2 class="ell">${esc(title)}</h2>${sub ? `<div class="sub ell">${esc(sub)}</div>` : ''}</div><div class="act">${actions}${see}</div></div>${inner}</section>`;
+}
+
+export function cardRow(items) {
+  const id = reg(items);
+  return `<div class="row">${items.map((it, i) => card(it, id, i)).join('')}</div>`;
+}
+
+/** Quick picks: song tiles in columns of four, scrolling sideways (HomeSpotlight QuickPicks). */
+export function quickPicks(tracks) {
+  const id = reg(tracks);
+  return `<div class="qp">${tracks.map((t, i) => trackRow(t, id, i)).join('')}</div>`;
+}
+
+export function skeleton(rows = 3) {
+  return Array.from({ length: rows }, () => `<section class="shelf"><div class="sk" style="width:220px;height:24px;margin-bottom:14px"></div>
+    <div class="row">${Array.from({ length: 7 }, () => '<div><div class="sk" style="aspect-ratio:1"></div><div class="sk" style="height:14px;margin-top:10px;width:80%"></div></div>').join('')}</div></section>`).join('');
+}
+
+export const emptyState = (ic, title, body, action = '') =>
+  `<div class="empty">${icon(ic)}<h3>${esc(title)}</h3><div>${esc(body)}</div>${action ? `<div style="margin-top:18px">${action}</div>` : ''}</div>`;
+
+// ---- open an item (card / top result) --------------------------------------------------------------------------------
+export function openItem(it, list) {
+  if (!it) return;
+  if (it.kind === 'song' || it.kind === 'video') {
+    const all = (list || []).filter((x) => x.kind === 'song' || x.kind === 'video');
+    return player.playList(all.length ? all : [it], Math.max(0, all.indexOf(it)));
+  }
+  if (it.kind === 'mood') return go('#/page/' + encodeURIComponent(it.id) + '?title=' + encodeURIComponent(it.title));
+  go('#/page/' + encodeURIComponent(it.id));
+}
+
+// ---- toast ----------------------------------------------------------------------------------------------------------
+let toastTimer;
+export function toast(msg, action) {
+  const el = $('#toast');
+  el.innerHTML = `<span>${esc(msg)}</span>${action ? `<button>${esc(action.label)}</button>` : ''}`;
+  if (action) el.querySelector('button').onclick = () => { action.run(); el.classList.remove('show'); };
+  el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), action ? 5000 : 2600);
+}
+
+// ---- popup menu (PopMenu.kt: floating window next to the tap, header strip, chip row, actions) -----------------------
+export function closeMenus() { $$('.menu, .scrim.menu-scrim').forEach((e) => e.remove()); }
+export function menu(anchor, entries, header = '', chips = []) {
+  closeMenus();
+  const scrim = document.createElement('div'); scrim.className = 'scrim menu-scrim'; scrim.style.background = 'transparent';
+  scrim.onclick = closeMenus; document.body.appendChild(scrim);
+  const m = document.createElement('div'); m.className = 'menu'; m.setAttribute('role', 'menu');
+  m.innerHTML = header + (chips.length ? `<div class="mchips">${chips.map((c, i) => `<button class="mchip ${c.on ? 'on' : ''}" data-c="${i}">${icon(c.icon, !!c.on)}<span>${esc(c.label)}</span></button>`).join('')}</div>` : '')
+    + entries.map((e, i) => (e === '-' ? '<hr>' : `<button data-i="${i}" role="menuitem">${icon(e.icon)}<span>${esc(e.label)}</span>${e.trailing ? `<small>${esc(e.trailing)}</small>` : ''}</button>`)).join('');
+  document.body.appendChild(m);
+  m.addEventListener('click', (ev) => {
+    const c = ev.target.closest('[data-c]'); if (c) { closeMenus(); chips[+c.dataset.c].run(); return; }
+    const b = ev.target.closest('button[data-i]'); if (!b) return; closeMenus(); entries[+b.dataset.i].run();
+  });
+  const r = anchor?.getBoundingClientRect?.() || { left: innerWidth / 2, bottom: innerHeight / 2, top: innerHeight / 2, right: innerWidth / 2 };
+  const w = m.offsetWidth; const h = m.offsetHeight;
+  let x = Math.min(r.right - w, innerWidth - w - 8); x = Math.max(8, x);
+  let y = r.bottom + 6; if (y + h > innerHeight - 8) y = Math.max(8, r.top - h - 6);
+  m.style.left = x + 'px'; m.style.top = y + 'px';
+  m.querySelector('button')?.focus({ preventScroll: true });
+}
+
+const mainArtist = (t) => String(t.artist || '').split(/\s*(?:,|&|\sfeat\.?\s|\sft\.?\s|\sx\s)\s*/i)[0].trim();
+const artistKey = (t) => mainArtist(t).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^\p{L}\p{N} ]+/gu, '').trim();
+
+/**
+ * The song menu: header strip, Like · Share chips, then Play from here /
+ * Play only this / Shuffle the list, Play next, Add to queue, Add to playlist, radio, Go to artist /
+ * album, and Not interested / Don't recommend this artist.
+ */
+export function trackMenu(anchor, t, opts = {}) {
+  if (Array.isArray(opts)) opts = { extra: opts };
+  const { list = null, index = -1, extra = [] } = opts;
+  const liked = S.isLiked(t.id); const isCur = player.current?.id === t.id;
+  const artist = t.artists?.find((a) => a.id);
+  const songs = (list || []).filter((x) => x && (x.kind === 'song' || x.kind === 'video'));
+  const at = songs.indexOf(t);
+  const entries = [];
+  if (songs.length > 1 && at >= 0) entries.push({ icon: 'playlist_play', label: 'Play from here', trailing: `${songs.length - at} songs`, run: () => player.playList(songs, at) });
+  if (songs.length > 1) entries.push({ icon: 'play_arrow', label: 'Play only this song', run: () => player.playList([t], 0) });
+  if (songs.length > 2) entries.push({ icon: 'shuffle', label: 'Shuffle the list', run: () => player.playList(songs, 0, { shuffle: true }) });
+  if (entries.length) entries.push('-');
+  if (!isCur) entries.push({ icon: 'queue_play_next', label: 'Play next', run: () => { player.playNext(t); toast('Plays next'); } });
+  entries.push({ icon: 'queue_music', label: 'Add to queue', run: () => { player.addToQueue(t); toast('Added to queue'); } });
+  entries.push({ icon: 'playlist_add', label: 'Add to playlist', run: () => pickPlaylist([t]) });
+  entries.push({ icon: 'all_inclusive', label: 'Start radio from this song', run: () => startRadio(t) });
+  if (artist) entries.push({ icon: 'person', label: 'Go to artist', run: () => go('#/page/' + encodeURIComponent(artist.id)) });
+  if (t.albumId) entries.push({ icon: 'album', label: 'Go to album', run: () => go('#/page/' + encodeURIComponent(t.albumId)) });
+  if (extra.length) entries.push('-', ...extra.filter((e) => e !== '-'));
+  {
+    entries.push('-');
+    entries.push({ icon: 'block', label: 'Not interested', run: () => { S.blockSong(t); toast('Got it. It won\u2019t be recommended', { label: 'Undo', run: () => S.unblock('song', t.id) }); if (isCur && player.queue.length > player.index + 1) player.next(); } });
+    const k = artistKey(t);
+    if (k) entries.push({ icon: 'person_remove', label: "Don't recommend this artist", run: () => { S.blockArtist(k, mainArtist(t)); toast(`We won't recommend ${mainArtist(t)}`, { label: 'Undo', run: () => S.unblock('artist', k) }); } });
+  }
+  const caption = at >= 0 && songs.length > 1 ? `Song ${at + 1} of ${songs.length} · ${t.artist}` : t.artist;
+  const chips = [
+    { icon: 'favorite', on: liked, label: liked ? 'Liked' : 'Like', run: () => toast(S.toggleLike(t) ? 'Added to Liked songs' : 'Removed from Liked songs') },
+    { icon: 'share', label: 'Share', run: async () => { const r = await shareTrack(t).catch(() => 'copied'); toast(r === 'shared' ? 'Shared' : 'Link copied'); } },
+  ];
+  menu(anchor, entries, `<div class="mh"><img src="${img(t.art)}" alt=""><div style="min-width:0"><div class="ell" style="font-weight:600">${esc(t.title)}</div><div class="ell dim" style="font-size:13px">${esc(caption)}</div></div></div>`, chips);
+}
+
+export async function startRadio(t) {
+  const { related } = await import('./api.js?v=23');
+  toast('Starting radio…');
+  try {
+    const r = await related(t.id);
+    const bl = S.blockedData();
+    const ak = (x) => artistKey(x);
+    const rest = (r.tracks || []).filter((x) => x.id !== t.id && !bl.songs.includes(x.id) && !bl.artists.includes(ak(x)));
+    player.playList([t, ...rest], 0, { context: { title: `${t.title} radio` } });
+  } catch (e) { toast(e.message); }
+}
+
+export function copyLink(t) {
+  const url = t.src === 'js' ? `https://www.jiosaavn.com/search/song/${encodeURIComponent(t.title)}` : `https://music.youtube.com/watch?v=${t.videoId}`;
+  navigator.clipboard?.writeText(url).then(() => toast('Link copied'), () => toast(url));
+}
+
+// ---- dialogs -----------------------------------------------------------------------------------------------------------
+export function dialog(html, onMount) {
+  const scrim = document.createElement('div'); scrim.className = 'scrim';
+  const d = document.createElement('div'); d.className = 'dialog'; d.setAttribute('role', 'dialog'); d.innerHTML = html;
+  document.body.append(scrim, d);
+  requestAnimationFrame(() => scrim.classList.add('show'));
+  const close = () => { scrim.remove(); d.remove(); };
+  scrim.onclick = close;
+  d.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  onMount?.(d, close);
+  return close;
+}
+
+export function prompt(title, value = '', okLabel = 'Save') {
+  return new Promise((resolve) => {
+    dialog(`<h3>${esc(title)}</h3><input class="field" maxlength="80" value="${esc(value)}"><div class="row-btns"><button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-ok>${esc(okLabel)}</button></div>`, (d, close) => {
+      const input = d.querySelector('input'); input.focus(); input.select();
+      const ok = () => { const v = input.value.trim(); close(); resolve(v || null); };
+      d.querySelector('[data-ok]').onclick = ok; d.querySelector('[data-x]').onclick = () => { close(); resolve(null); };
+      input.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
+    });
+  });
+}
+
+export function confirmDialog(title, body, okLabel = 'Delete') {
+  return new Promise((resolve) => {
+    dialog(`<h3>${esc(title)}</h3><div class="muted">${esc(body)}</div><div class="row-btns"><button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-ok>${esc(okLabel)}</button></div>`, (d, close) => {
+      d.querySelector('[data-ok]').onclick = () => { close(); resolve(true); };
+      d.querySelector('[data-x]').onclick = () => { close(); resolve(false); };
+    });
+  });
+}
+
+export function pickPlaylist(tracks) {
+  const pls = S.playlistList();
+  dialog(`<h3>Add to playlist</h3><div class="tracks">
+      <div class="trk" data-new style="grid-template-columns:48px 1fr">${`<span class="iconbtn" style="background:var(--accent-c)">${icon('add')}</span>`}<div class="meta"><div class="tt">New playlist</div></div></div>
+      ${pls.map((p, i) => `<div class="trk" data-p="${i}" style="grid-template-columns:48px 1fr"><img src="${img(p.tracks[0]?.art)}" alt=""><div class="meta"><div class="tt">${esc(p.name)}</div><div class="ta">${p.tracks.length} songs</div></div></div>`).join('')}
+    </div>`, (d, close) => {
+    d.addEventListener('click', async (e) => {
+      const row = e.target.closest('.trk'); if (!row) return;
+      close();
+      if (row.hasAttribute('data-new')) {
+        const name = await prompt('New playlist', '', 'Create'); if (!name) return;
+        S.createPlaylist(name, tracks); toast(`Added to ${name}`);
+      } else {
+        const p = pls[+row.dataset.p]; const added = S.addToPlaylist(p.id, tracks);
+        toast(added ? `Added to ${p.name}` : `Already in ${p.name}`);
+      }
+    });
+  });
+}
+
+// ---- share (OS share sheet, clipboard fallback) ---------------------------------------------------------------------------------
+const trackUrl = (t) => (t?.src === 'yt' && t.videoId ? 'https://music.youtube.com/watch?v=' + encodeURIComponent(t.videoId)
+  : t?.src === 'js' ? 'https://www.jiosaavn.com/search/' + encodeURIComponent([t.title, mainArtist(t)].filter(Boolean).join(' ')) : '');
+export async function shareTrack(track) {
+  const url = trackUrl(track);
+  const head = [track?.title || 'Song', mainArtist(track)].filter(Boolean).join(' — ');
+  if (navigator.share) {
+    try { await navigator.share({ title: track?.title || 'UpZe', text: head, ...(url ? { url } : {}) }); return 'shared'; }
+    catch (e) { if (e?.name === 'AbortError') throw e; }
+  }
+  const text = url ? head + '\n' + url : head;
+  if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(text); return 'copied'; }
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try { if (!document.execCommand('copy')) throw new Error('copy failed'); } finally { ta.remove(); }
+  return 'copied';
+}
+
+// ---- theme: dark / light / system only, fixed Apple Music red accent -------------------------------------------------------------
+export function applyTheme() {
+  const root = document.documentElement;
+  const dark = S.settings.theme === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : S.settings.theme !== 'light';
+  root.dataset.theme = dark ? 'dark' : 'light';
+  root.dataset.motion = S.settings.reduceMotion ? 'reduce' : '';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', dark ? '#161617' : '#F5F5F7');
+}
